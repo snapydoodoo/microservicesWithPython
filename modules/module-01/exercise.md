@@ -26,11 +26,13 @@ A bounded context is a part of the system that has a clear responsibility and ow
 
 For each bounded context you identify, fill in the table:
 
-| Bounded Context | Responsibilities                                         | Owned Entities | Team        |
-| --------------- | -------------------------------------------------------- | -------------- | ----------- |
-| Identity        | Manages who users are, handles registration and profiles | User, Session  | Platform    |
-| Game Library    | _(fill in)_                                              | _(fill in)_    | _(fill in)_ |
-| _(add more)_    |                                                          |                |             |
+| Bounded Context | Responsibilities                                                              | Owned Entities              | Team        |
+| --------------- | ----------------------------------------------------------------------------- | --------------------------- | ----------- |
+| Identity        | Manages who users are, handles registration and profiles                      | User, Session               | Platform    |
+| Game Library    | Stores game catalogue, metadata, and search; source of truth for game data    | Game, Genre, Tag            | Catalog     |
+| Activity        | Records what users play and when; triggers notifications and logging          | ActivityLog, PlaySession    | Engagement  |
+| Notifications   | Delivers real-time alerts to users about friend activity and recommendations  | Notification, Subscription  | Engagement  |
+| Logging         | GDPR-compliant audit trail; stores consent state and structured activity logs | ConsentRecord, AuditEntry   | Platform    |
 
 There is no single correct answer: what matters is that you can justify each row.
 
@@ -56,6 +58,24 @@ Payload: { activity_id, user_id, action, game_id, timestamp }
 
 Focus on the flows that feel non-obvious. You do not need to document every possible pair.
 
+```
+gateway → user-service
+Trigger: user login or profile fetch
+Protocol: REST (sync)
+Payload: { username, password } / { user_id }
+
+activity-service → logging-service
+Trigger: user logs a game session
+Protocol: RabbitMQ message (async)
+Payload: { activity_id, user_id, game_id, action, timestamp }
+
+activity-service → notification-service
+Trigger: a friend completes a game or hits a milestone
+Protocol: RabbitMQ message (async)
+Payload: { user_id, friend_id, game_id, event_type, timestamp }
+
+```
+
 ---
 
 ## Task 3 — Draw the service map _(~20 min)_
@@ -68,6 +88,23 @@ Draw the full GameHub service map:
 - One box at the top labelled **gateway** — all client requests enter here, no client ever calls a service directly
 
 This can be a sketch on paper, a whiteboard photo, or ASCII art committed to your branch.
+
+```
+                        [ Client ]
+                            |
+                            v
+                        [gateway]
+                       /    |    \
+                      v     v     v
+              [user-svc] [game-svc] [activity-svc]
+                                        |        \
+                                   (RabbitMQ)  (RabbitMQ)
+                                        |           \
+                                        v            v
+                               [logging-svc]  [notification-svc]
+```
+
+Solid lines = synchronous REST. Parenthesised labels = async RabbitMQ events.
 
 ---
 
@@ -85,9 +122,9 @@ You do not need to write these answers down — they are warm-up for your REFLEC
 
 ## Minimum to submit this branch
 
-- [ ] Bounded context table filled in (at least 4 services justified)
-- [ ] At least 3 service contracts defined
-- [ ] Service map committed (sketch, photo, or ASCII)
-- [ ] `REFLECTION.md` completed and committed
+- [] Bounded context table filled in (at least 4 services justified)
+- [] At least 3 service contracts defined
+- [] Service map committed (sketch, photo, or ASCII)
+- [] `REFLECTION.md` completed and committed
 
 The map does not need to be perfect. It needs to be yours.
