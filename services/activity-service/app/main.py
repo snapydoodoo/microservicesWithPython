@@ -14,6 +14,7 @@ from app.config import settings
 from app.database import Base, engine, get_db
 from app import repository, schemas
 from app.infrastructure.rabbitmq_publisher import publish_activity_event
+from app.infrastructure.auth_client import get_auth_headers
 
 Base.metadata.create_all(bind=engine)
 
@@ -25,11 +26,13 @@ app = FastAPI(title="activity-service", redirect_slashes=False)
 # ---------------------------------------------------------------------------
 
 async def validate_user(user_id: str) -> None:
+    headers = await get_auth_headers()
     for attempt in range(2):
         try:
             async with httpx.AsyncClient(timeout=5.0) as client:
                 response = await client.get(
-                    f"{settings.user_service_url}/v1/users/{user_id}"
+                    f"{settings.user_service_url}/v1/users/{user_id}",
+                    headers=headers,
                 )
             if response.status_code == 404:
                 raise HTTPException(status_code=404, detail="User not found")

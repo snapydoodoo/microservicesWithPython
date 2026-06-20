@@ -18,7 +18,7 @@ The gateway now validates every JWT before forwarding a request. Individual serv
 
 Think about what happens when you need to rotate the secret key, or add a new service to the system.
 
-> *Your answer:*
+> If every service validates tokens on its own, rotating the secret key means touching every service at once and deploying them in coordination. Adding a new service means remembering to implement auth in it from scratch. Centralising it at the gateway means there is one place to update when the key changes, and new services get authentication for free the moment they are registered in the routing table. The tradeoff is that the gateway becomes a critical single point -- if it goes down, everything goes down.
 
 ---
 
@@ -30,7 +30,7 @@ When activity-service calls user-service internally, it uses a Machine-to-Machin
 
 What would break, or what door would you accidentally leave open, if services passed user tokens between themselves?
 
-> *Your answer:*
+> If activity-service forwards the user's token, it is impersonating the user on every internal call. That token carries the user's permissions, so activity-service could theoretically do anything that user is allowed to do across the entire system. It also means the internal call fails the moment the user's token expires, even if the service is doing legitimate background work. The M2M token has its own identity and role scoped specifically to service-to-service communication, so neither of those problems applies.
 
 ---
 
@@ -42,7 +42,7 @@ The gateway and the auth-service share the same `SECRET_KEY` to verify tokens wi
 
 And what would the alternative look like — verifying tokens by calling auth-service on every request instead? What does that cost you?
 
-> *Your answer:*
+> If the key leaks, anyone who has it can mint valid tokens for any user and any role. There is no way to detect a forged token because it will look identical to a real one. The alternative is to call auth-service on every single request to verify the token centrally, which adds a network round-trip to every API call and makes auth-service a bottleneck that the entire system depends on. The shared key is faster but puts all the security weight on keeping that one secret safe.
 
 ---
 
