@@ -18,7 +18,7 @@ All client requests now go through the gateway. No client ever calls a service d
 
 Think about what the client would need to know and manage if it talked to each service on its own port.
 
-> *Your answer:*
+> Without the gateway, the client has to know that users live on port 8001, games on 8002, activities on 8003. Every time a service moves or gets added, the client has to be updated. The gateway means the client knows exactly one address and one contract. Everything behind it can change ports, split into more services, or get replaced entirely without the client noticing.
 
 ---
 
@@ -30,7 +30,7 @@ The activity-service makes two outbound calls: one to validate the user (with re
 
 What is the consequence for the user in each case if the downstream service is unavailable?
 
-> *Your answer:*
+> Logging an activity for a user that doesn't exist would be bad data. If user-service is down, we'd rather fail the request and ask the client to try again than silently write garbage. The game enrichment is different — the activity is already valid data on its own. The user logged a session. That still happened whether or not we can fetch the game title right now. Failing the whole request over missing metadata would be worse than returning null.
 
 ---
 
@@ -42,7 +42,7 @@ Every time a client creates an activity, three services are involved synchronous
 
 What happens to the user experience if the slowest service in the chain takes 3 seconds to respond?
 
-> *Your answer:*
+> The whole chain waits. If user-service takes 3 seconds, the client waits 3 seconds before activity-service even starts. The total response time stacks up across every hop. One slow service poisons the entire request. In a monolith that would be one slow function call you can profile and fix. Here it crosses a network boundary, and if it degrades gradually rather than failing outright, it's much harder to catch.
 
 ---
 
